@@ -1,0 +1,21 @@
+{"timestamp":"2026-10-29T19:54:07.094Z","method":"GET","endpoint":"/tickets","status_code":302}
+{"timestamp":"2026-10-29T19:54:07.115Z","method":"GET","endpoint":"/login","status_code":200}
+{"timestamp":"2026-10-29T20:05:38.783Z","level":"INFO","event_type":"http_request","user":"anonymous","method":"GET","endpoint":"/login","status_code":304}
+{"timestamp":"2026-10-29T20:05:46.266Z","level":"INFO","event_type":"http_request","user":"anonymous","method":"GET","endpoint":"/login","status_code":304}
+{"timestamp":"2026-10-29T20:06:13.216Z","level":"INFO","event_type":"http_request","user":"jdupont","method":"POST","endpoint":"/login","status_code":302}
+{"timestamp":"2026-10-29T20:06:13.221Z","level":"INFO","event_type":"http_request","user":"jdupont","method":"GET","endpoint":"/dashboard","status_code":304}
+{"timestamp":"2026-10-29T20:06:24.971Z","level":"INFO","event_type":"http_request","user":"anonymous","method":"GET","endpoint":"/logout","status_code":302}
+{"timestamp":"2026-10-29T20:06:24.985Z","level":"INFO","event_type":"http_request","user":"anonymous","method":"GET","endpoint":"/login","status_code":200}
+{"timestamp":"2026-10-29T20:12:48.972Z","level":"INFO","event_type":"http_request","source_ip":"::1","user":"anonymous","method":"GET","endpoint":"/login","status_code":304}
+{"timestamp":"2026-10-29T20:13:14.518Z","level":"INFO","event_type":"http_request","source_ip":"::1","user":"anonymous","method":"GET","endpoint":"/login%20-H%20%22X-Forwarded-For:%20203.0.113.42%22","status_code":404}
+{"timestamp":"2026-10-29T20:15:05.499Z","level":"INFO","event_type":"http_request","source_ip":"203.0.113.42","user":"anonymous","method":"GET","endpoint":"/login","status_code":200}
+{"timestamp":"2026-10-29T20:20:59.136Z","level":"INFO","event_type":"http_request","source_ip":"::1","user":"anonymous","method":"GET","endpoint":"/login","query":"-","status_code":200}
+{"timestamp":"2026-10-29T20:21:00.756Z","level":"INFO","event_type":"http_request","source_ip":"::1","user":"anonymous","method":"GET","endpoint":"/kb/view","query":"doc=test&x=1","status_code":302}
+{"timestamp":"2026-10-29T20:25:22.527Z","level":"INFO","event_type":"http_request","source_ip":"::1","user":"anonymous","method":"POST","endpoint":"/login","query":"-","status_code":302}
+{"timestamp":"2026-10-29T20:26:04.995Z","level":"INFO","event_type":"http_request","source_ip":"::1","user":"anonymous","method":"POST","endpoint":"/login","query":"-","body":"email=admin@supportdesk.local&password=[REDACTED]","status_code":302}
+{"timestamp":"2026-10-29T20:39:08.790Z","level":"WARN","event_type":"auth_failure","source_ip":"::1","user":"anonymous","method":"POST","endpoint":"/login","query":"-","body":"email=admin@supportdesk.local&password=[REDACTED]","status_code":302}
+{"timestamp":"2026-10-29T20:39:10.233Z","level":"INFO","event_type":"auth_success","source_ip":"::1","user":"admin","method":"POST","endpoint":"/login","query":"-","body":"email=admin@supportdesk.local&password=[REDACTED]","status_code":302}
+{"timestamp":"2026-10-29T20:48:48.852Z","level":"WARN","event_type":"auth_failure","source_ip":"::1","user":"admin@supportdesk.local","method":"POST","endpoint":"/login","query":"-","body":"email=admin@supportdesk.local&password=[REDACTED]","status_code":302}
+{"timestamp":"2026-10-29T20:48:49.712Z","level":"WARN","event_type":"auth_failure","source_ip":"::1","user":"inconnu@test.com","method":"POST","endpoint":"/login","query":"-","body":"email=inconnu@test.com&password=[REDACTED]","status_code":302}
+{"timestamp":"2026-10-29T20:55:29.155Z","level":"WARN","event_type":"auth_failure","source_ip":"::1","user":"admin@supportdesk.local","method":"POST","endpoint":"/login","query":"-","body":"email=admin@supportdesk.local&password=[REDACTED]","status_code":401,"message":"Invalid credentials"}
+{"timestamp":"2026-10-29T20:55:30.165Z","level":"INFO","event_type":"auth_success","source_ip":"::1","user":"admin","method":"POST","endpoint":"/login","query":"-","body":"email=admin@supportdesk.local&password=[REDACTED]","status_code":302,"message":"Login successful"}
