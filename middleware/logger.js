@@ -2,8 +2,13 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 const metrics = require('../lib/metrics')
-const LOG_FILE = path.join(__dirname, '..', 'logs', 'app.log')
+const LOG_FILE = process.env.LOG_FILE || path.join(__dirname, '..', 'logs', 'app.log')
+const MAX_LEN = parseInt(process.env.LOG_MAX_FIELD_LEN || '1024', 10)
 
+function truncate (texte) {
+  texte = String(texte)
+  return texte.length > MAX_LEN ? texte.slice(0, MAX_LEN) + '…[truncated]' : texte
+}
 function logger (req, res, next) {
   const start = Date.now()
   const requestId = crypto.randomUUID()
@@ -63,24 +68,28 @@ const messages = {
   unauthenticated_access: 'Access to protected route without session',
 }
 const entry = {
+ 
   timestamp: new Date().toISOString(),
   level: level,
   event_type: eventType,
   source_ip: sourceIp,
-user: req.session?.username || (eventType === 'auth_failure' && req.body?.email) || 'anonymous',
+user: req.session?.username || userAtStart || (eventType === 'auth_failure' && req.body?.email) || 'anonymous',
   method: req.method,
  endpoint: endpoint,
-query: query,
-body: body,
+ query: truncate(query),
+body: truncate(body),
  status_code: eventType === 'auth_failure' ? 401 : res.statusCode,
 message: messages[eventType],
 duration_ms: Date.now() - start,
 request_id: requestId,
  ...res.locals.logExtra
 }
-    fs.appendFileSync(LOG_FILE, JSON.stringify(entry) + '\n')
-     metrics.securityEvents.inc(eventType)
-    if (eventType === 'auth_success') metrics.loginAttempts.inc('success')
+       const line = JSON.stringify(entry)
+    fs.appendFileSync(LOG_FILE, line + '\n')
+    if (process.env.LOG_STDOUT !== 'false') console.log(line)
+
+    metrics.securityEvents.inc(eventType)
+     if (eventType === 'auth_success') metrics.loginAttempts.inc('success')
     if (eventType === 'auth_failure') metrics.loginAttempts.inc('failure')
   })
   next()

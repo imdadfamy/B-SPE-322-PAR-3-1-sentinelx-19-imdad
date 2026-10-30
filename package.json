@@ -7,7 +7,9 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js" ,
+     "test": "node --test tests/functional.test.js" ,
+     "test:coverage": "node --test --experimental-test-coverage tests/functional.test.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",

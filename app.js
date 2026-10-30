@@ -70,6 +70,10 @@ app.use((err, req, res, next) => {
   res.status(500).send('Internal server error')
 })
 
-app.listen(PORT, () => {
-  console.log(`SupportDesk running on http://localhost:${PORT}`)
-})
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`SupportDesk running on http://localhost:${PORT}`)
+  })
+}
+
+module.exports = app
