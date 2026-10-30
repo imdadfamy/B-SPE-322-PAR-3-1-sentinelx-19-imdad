@@ -3,6 +3,7 @@ const path = require('path')
 const crypto = require('crypto')
 const metrics = require('../lib/metrics')
 const LOG_FILE = process.env.LOG_FILE || path.join(__dirname, '..', 'logs', 'app.log')
+fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true })
 const MAX_LEN = parseInt(process.env.LOG_MAX_FIELD_LEN || '1024', 10)
 
 function truncate (texte) {
