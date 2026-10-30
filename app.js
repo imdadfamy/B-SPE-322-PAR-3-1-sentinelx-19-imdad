@@ -5,7 +5,7 @@ const path = require('path')
 const db = require('./database/db')
 const seed = require('./database/seed')
 const { isAuthenticated } = require('./middleware/auth')
-
+const metrics = require('./lib/metrics')
 const authRouter = require('./routes/auth')
 const ticketsRouter = require('./routes/tickets')
 const adminRouter = require('./routes/admin')
@@ -31,6 +31,10 @@ app.use(session({
   resave: false,
   saveUninitialized: false
 }))
+app.get('/metrics', (req, res) => {
+  res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
+  res.end(metrics.render())
+})
 app.use(require('./middleware/logger')) // POUR LOGGING DES REQUETES 
 
 app.get('/', (req, res) => res.redirect('/login'))

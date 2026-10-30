@@ -1,7 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
-
+const metrics = require('../lib/metrics')
 const LOG_FILE = path.join(__dirname, '..', 'logs', 'app.log')
 
 function logger (req, res, next) {
@@ -11,6 +11,7 @@ function logger (req, res, next) {
   const userAtStart = req.session?.username // on mémorise l'utilisateur dès l'arrivée (utile pour /logout)
 
   res.on('finish', () => { 
+    
     const forwarded = req.headers['x-forwarded-for']
 const rawIp = forwarded ? forwarded.split(',')[0].trim() : req.ip
 const sourceIp = (rawIp || '-').replace('::ffff:', '')
@@ -78,6 +79,9 @@ request_id: requestId,
  ...res.locals.logExtra
 }
     fs.appendFileSync(LOG_FILE, JSON.stringify(entry) + '\n')
+     metrics.securityEvents.inc(eventType)
+    if (eventType === 'auth_success') metrics.loginAttempts.inc('success')
+    if (eventType === 'auth_failure') metrics.loginAttempts.inc('failure')
   })
   next()
 }
