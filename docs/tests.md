@@ -84,7 +84,10 @@ Résultat : **19 tests réussis sur 19**.
 - **Un fichier de test sans test** (seulement `test.before` et `test.after`) n'affiche rien et ne signale aucune erreur.
 - **`node --test tests/`** ne fonctionne pas avec un dossier selon la version de Node : on donne le chemin du fichier.
 
-## 6. Tests non fonctionnels (à compléter à l'étape 2)
+## 6. Tests non fonctionnels 
+| Performance | section 8 |
+| Sécurité | section 10 |
+| Disponibilité | section 9 |
 
 | Domaine | Idée de test | Outil possible |
 |---|---|---|
@@ -140,3 +143,58 @@ Log complet : `reference/app-trafic-normal.log`.
 
 - Un trafic normal contient quelques `auth_failure` (fautes de frappe) : le seuil anti-brute-force doit être au-dessus.
 - Tous les utilisateurs ont la même `source_ip` (la machine qui lance le script).
+## 8. Test de performance : coût de la journalisation
+
+Outil : `autocannon` (`npx autocannon -c 50 -d 15 http://localhost:3000/login`).
+50 connexions simultanées pendant 15 secondes sur la page `/login`, une exécution de chauffe
+puis une mesure retenue. Machine de développement Windows, Node 24.
+
+| | A : aucun journal (`LOG_FILE=NUL`, `LOG_STDOUT=false`) | C : fichier seul (`LOG_STDOUT=false`) | B : fichier + console |
+|---|---|---|---|
+| Latence médiane | 33 ms | 35 ms | 42 ms |
+| Latence moyenne | 35,7 ms | 39,9 ms | 47,2 ms |
+| 99e percentile | 94 ms | 114 ms | 109 ms |
+| Requêtes/s | 1 381 | 1 237 | 1 046 |
+
+**Lecture :**
+- La journalisation coûte environ 10 ms par requête et 24 % de débit à saturation (50 connexions
+  sans pause, soit environ 500 fois le trafic normal de 2,5 requêtes/s). Aucune requête n'a échoué.
+- L'écriture dans le fichier seule coûte peu (+2 ms, −10 %). L'affichage console représente
+  la plus grande part du surcoût : `LOG_STDOUT=false` est recommandé hors développement.
+- Le 99e percentile varie d'une exécution à l'autre : une seule mesure par cas ne permet pas
+  de conclure sur les valeurs extrêmes.
+
+**Piste d'amélioration :** `fs.appendFileSync` bloque le traitement pendant l'écriture. Une écriture
+asynchrone (`fs.createWriteStream` en mode ajout) réduirait le coût, au prix d'un risque de perte
+de quelques lignes en cas d'arrêt brutal.
+## 9. Test de disponibilité : redémarrage de l'application
+
+| Vérification | Méthode | Résultat |
+|---|---|---|
+| Le log est conservé | nombre de lignes de `app.log` avant et après `Ctrl+C` puis `node app.js` | 80 818 avant, 80 818 après : rien d'effacé |
+| Le log continue | une requête après le redémarrage | 80 819 : la ligne s'ajoute à la suite |
+| Les compteurs repartent à 0 | 10 échecs de connexion (`failure` = 10), redémarrage, lecture de `/metrics` | `failure` = 0 |
+| Prometheus et Grafana s'en remettent | courbe des tentatives de connexion pendant le redémarrage | trou pendant l'arrêt, reprise normale, aucune valeur négative |
+
+**Lecture :** le fichier de log est ouvert en ajout (`appendFileSync`), un redémarrage ne perd donc pas
+l'historique que Wazuh lit. Les compteurs Prometheus sont en mémoire : ils repartent à 0, mais `rate()`
+détecte la remise à zéro et ne produit pas de valeur aberrante. Pendant l'arrêt, Prometheus marque la cible
+`DOWN` et le graphique n'affiche rien.
+
+**Limite :** les compteurs perdent leur valeur au redémarrage. Le log, lui, reste la source de vérité
+pour l'historique des événements.
+## 10. Test de sécurité
+
+Log de référence du trafic normal : 1 484 lignes dont 143 connexions.
+
+| Vérification | Résultat |
+|---|---|
+| Mots de passe (`User_123`, `Mauvais_123`) dans le log | 0 occurrence |
+| Cookie de session (`connect.sid`, `Cookie`) dans le log | 0 occurrence |
+| Secret de session (`dev-secret`) dans le log | 0 occurrence |
+| Champs `password=[REDACTED]` | 143 (138 connexions réussies + 5 échecs) : tous masqués |
+| Injection SQL `' OR 1=1--` | visible en clair dans `body` |
+| Path traversal `../../etc/passwd` | visible dans `query`, `kb_view` malgré le 404 |
+| IDOR (export du ticket d'un autre) | `user` = `jdupont`, `ticket_owner` = `mmartin` dans la même ligne |
+
+Les secrets sont absents du log, et les attaques que Wazuh doit détecter restent visibles.
