@@ -5,11 +5,11 @@ const BASE = process.env.BASE_URL || 'http://localhost:3000'
 
 // Les utilisateurs simulés (comptes de test de l'application)
 const USERS = [
-  { email: 'jdupont@supportdesk.local', password: 'User_123' },
-  { email: 'mmartin@supportdesk.local', password: 'User_123' },
-  { email: 'kwhite@supportdesk.local', password: 'User_123' },
-  { email: 'rlee@supportdesk.local', password: 'User_123' },
-  { email: 'aperez@supportdesk.local', password: 'User_123' }
+  { email: 'jdupont@supportdesk.local', password: 'User_123', ip: '192.168.10.11' },
+  { email: 'mmartin@supportdesk.local', password: 'User_123', ip: '192.168.10.12' },
+  { email: 'kwhite@supportdesk.local', password: 'User_123', ip: '192.168.10.13' },
+  { email: 'rlee@supportdesk.local', password: 'User_123', ip: '192.168.10.14' },
+  { email: 'aperez@supportdesk.local', password: 'User_123', ip: '192.168.10.15' }
 ]
 // Générateur aléatoire à graine : même SEED = même suite de choix
 function mulberry32 (a) {
@@ -21,7 +21,7 @@ function mulberry32 (a) {
   }
 }
 const rand = mulberry32(parseInt(process.env.SEED || '42', 10))
-const pick = (arr) => arr[Math.floor(rand() * arr.length)]
+const pick = (arr, r) => arr[Math.floor(r() * arr.length)]
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 // Paramètres (modifiables par variables d'environnement)
@@ -29,15 +29,18 @@ const DURATION_S = parseInt(process.env.DURATION_S || '600', 10)
 
 // Une session = un utilisateur avec son cookie, comme un navigateur
 class Session {
-  constructor (user) {
+  constructor (user, index) {
     this.user = user
     this.cookie = null
+    this.rand = mulberry32(parseInt(process.env.SEED || '42', 10) + index)
   }
 
   // Envoie une requête et renvoie le code HTTP
   async request (method, path, form) {
-    const headers = {}
+    const headers = { 'X-Forwarded-For': this.user.ip }
+    
     if (this.cookie) headers.Cookie = this.cookie
+    
     let body
     if (form) {
       headers['Content-Type'] = 'application/x-www-form-urlencoded'
@@ -61,8 +64,8 @@ const SEARCH_TERMS = ['imprimante', 'vpn', 'mot de passe', 'wifi', 'écran', 'me
 const actions = {
   dashboard: (s) => s.request('GET', '/dashboard'),
   listTickets: (s) => s.request('GET', '/tickets'),
-  viewTicket: (s) => s.request('GET', '/tickets/' + (1 + Math.floor(rand() * 10))),
-  searchTicket: (s) => s.request('POST', '/tickets/search', { search: pick(SEARCH_TERMS) }),
+   viewTicket: (s) => s.request('GET', '/tickets/' + (1 + Math.floor(s.rand() * 10))),
+  searchTicket: (s) => s.request('POST', '/tickets/search', { search: pick(SEARCH_TERMS, s.rand) }),
   knowledgeBase: (s) => s.request('GET', '/kb/'),
   profile: (s) => s.request('GET', '/profile')
 }
@@ -72,17 +75,16 @@ const stats = {}
 const count = (code) => { stats[code] = (stats[code] || 0) + 1 }
 
 // Un utilisateur : se connecte, fait quelques actions avec des pauses, se déconnecte, recommence
-async function userLoop (user, endAt) {
-  const s = new Session(user)
+async function userLoop (user, index, endAt) {
+  const s = new Session(user, index)
   while (Date.now() < endAt) {
-    // 1 fois sur 20 : faute de frappe sur le mot de passe, puis il réessaie
-    if (rand() < 0.05) count(await s.login('Mauvais_123'))
+    if (s.rand() < 0.05) count(await s.login('Mauvais_123'))
     count(await s.login())
 
-    const nb = 5 + Math.floor(rand() * 10)
+    const nb = 5 + Math.floor(s.rand() * 10)
     for (let i = 0; i < nb && Date.now() < endAt; i++) {
-      count(await pick(Object.values(actions))(s))
-      await sleep(1000 + rand() * 3000) // pause de 1 à 4 secondes
+      count(await pick(Object.values(actions), s.rand)(s))
+      await sleep(1000 + s.rand() * 3000)
     }
     count(await s.request('GET', '/logout'))
   }
@@ -91,7 +93,7 @@ async function userLoop (user, endAt) {
 async function main () {
   const endAt = Date.now() + DURATION_S * 1000
   console.log(`Trafic normal : ${USERS.length} utilisateurs pendant ${DURATION_S} s (SEED=${process.env.SEED || 42})`)
-  await Promise.all(USERS.map(u => userLoop(u, endAt)))
+  await Promise.all(USERS.map((u, i) => userLoop(u, i, endAt)))
   console.log('Terminé. Codes HTTP obtenus :', stats)
 }
 

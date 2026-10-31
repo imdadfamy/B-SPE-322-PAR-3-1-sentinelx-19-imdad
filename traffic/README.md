@@ -5,45 +5,71 @@ Script : `traffic.js` (Node, sans dépendance). Il simule des utilisateurs norma
 
 ## Lancer
 
-​```powershell
-$env:DURATION_S = 600      # durée en secondes
-$env:SEED = 42             # graine : même graine = même suite de choix
-node traffic/traffic.js
-​```
+L'application doit tourner (dans Docker : `docker compose up -d` depuis `supportdesk/`).
+Pour que le log ne contienne que ce trafic, le vider avant le lancement.
 
-L'application doit tourner sur http://localhost:3000 (`BASE_URL` pour changer).
+```powershell
+cd supportdesk
+Clear-Content logs\app.log
+cd ..
+$env:DURATION_S = 600      # durée en secondes
+$env:SEED = 42             # graine
+node traffic/traffic.js
+```
+
+Variables : `DURATION_S` (défaut 600), `SEED` (défaut 42), `BASE_URL` (défaut `http://localhost:3000`).
 
 ## Paramètres figés pour la mesure
 
 | Paramètre | Valeur |
 |---|---|
 | Durée | 600 s (10 min) |
-| Utilisateurs | 5 (`jdupont`, `mmartin`, `kwhite`, `rlee`, `aperez`), en parallèle |
-| Rythme | 1 à 4 s entre deux actions, environ 2,5 requêtes/s |
-| Graine | 42 |
+| Utilisateurs | 5, en parallèle : `jdupont`, `mmartin`, `kwhite`, `rlee`, `aperez` |
+| IP simulées | une par utilisateur, via `X-Forwarded-For` : `192.168.10.11` à `192.168.10.15` |
+| Rythme | 1 à 4 s entre deux actions, environ 2,4 requêtes/s |
+| Graine | 42 (un générateur aléatoire par utilisateur : même suite de choix à chaque lancement) |
+
+Le script est figé : ne pas le modifier avant la mesure du taux de faux positifs.
 
 ## Comportement simulé
 
-Connexion, puis 5 à 14 actions au hasard : dashboard, liste des tickets, un ticket (n° 1 à 10),
-recherche d'un mot courant, base de connaissances, profil. Déconnexion, puis nouvelle session.
-Une connexion sur 20 commence par une faute de frappe sur le mot de passe (comportement normal).
+Chaque utilisateur se connecte, effectue 5 à 14 actions au hasard, se déconnecte, puis recommence
+jusqu'à la fin de la durée.
 
-## Résultat de référence (SEED=42, 600 s)
+| Action | Requête |
+|---|---|
+| Dashboard | `GET /dashboard` |
+| Liste des tickets | `GET /tickets` |
+| Détail d'un ticket (n° 1 à 10) | `GET /tickets/:id` |
+| Recherche d'un mot courant (`imprimante`, `vpn`, `wifi`...) | `POST /tickets/search` |
+| Base de connaissances | `GET /kb/` |
+| Profil | `GET /profile` |
 
-1 484 requêtes : 1 203 en 200, 281 en 302. Événements dans le log :
+Une connexion sur 20 commence par une faute de frappe sur le mot de passe (comportement normal),
+puis l'utilisateur réessaie.
+
+## Résultat de référence (SEED=42, 600 s, application dans Docker)
+
+1 440 événements dans le log :
 
 | event_type | Nombre |
 |---|---|
-| http_request | 1 004 |
+| http_request | 986 |
 | ticket_search | 199 |
-| auth_success | 138 |
-| logout | 138 |
-| auth_failure | 5 |
+| auth_success | 124 |
+| logout | 124 |
+| auth_failure | 7 |
 
-Aucun `not_found`, `server_error`, `access_denied`, `unauthenticated_access`.
+Chaque IP émet environ 280 à 297 requêtes et 1 à 2 échecs de connexion.
+Aucun `not_found`, `server_error`, `access_denied` ni `unauthenticated_access`.
+
 Log complet : `reference/app-trafic-normal.log`.
 
 ## À savoir pour la détection
 
-- Un trafic normal contient quelques `auth_failure` (fautes de frappe) : le seuil anti-brute-force doit être au-dessus.
-- Tous les utilisateurs ont la même `source_ip` (la machine qui lance le script).
+- Un trafic normal contient quelques `auth_failure` (fautes de frappe), 1 à 2 par IP en 10 minutes :
+  le seuil anti-brute-force doit être au-dessus.
+- Chaque utilisateur a sa propre IP (en-tête `X-Forwarded-For`). Les attaques doivent utiliser une IP
+  différente (par exemple `203.0.113.42`).
+- Aucune requête du script ne contient de caractère d'injection (`'`, `--`, `../`) ni d'URL externe.
+- Sur le log de référence, **aucune alerte** ne doit être levée par les règles.
