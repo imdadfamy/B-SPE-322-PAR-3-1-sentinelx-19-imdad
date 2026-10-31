@@ -13,4 +13,6 @@ services:
     environment:
       - SESSION_SECRET=dev-secret-change-in-prod
       - PORT=3000
+    volumes:
+      - ./logs:/app/logs 
     restart: unless-stopped

@@ -1,3 +1,7 @@
 node_modules
 *.md
 .git
+logs
+*.db
+*.db-journal
+.env
