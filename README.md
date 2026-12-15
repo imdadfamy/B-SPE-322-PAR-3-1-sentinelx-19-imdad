@@ -38,6 +38,7 @@ Sous Windows avec Node 24, si `better-sqlite3` pose problème, voir `docs/applic
 | [`CONTRACT.md`](CONTRACT.md) | contrat d'équipe : format des logs, métriques, ports |
 | [`docs/application.md`](docs/application.md) | l'application, ses routes, ses logs et métriques, le monitoring |
 | [`docs/tests.md`](docs/tests.md) | les tests, la couverture, les problèmes rencontrés |
+| [`docs/attack-plans.md`](docs/attack-plans.md) | les plans d'attaque et la détection Wazuh attendue |
 
 ## Structure
 
