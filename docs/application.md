@@ -2,7 +2,7 @@
 
 > Partie « instrumentation » du projet SentinelX : rendre l'application observable
 > (logs JSON, métriques Prometheus, tableau de bord Grafana).
-> Le contrat partagé avec l'équipe de détection est dans [`CONTRACT.md`](../CONTRACT.md).
+> Les décisions techniques (format des logs, métriques, ports) sont dans [`CONTRACT.md`](../CONTRACT.md).
 
 ## 1. Présentation
 

@@ -1,13 +1,15 @@
 # CONTRACT.md — SentinelX
 
-Ce document fixe les décisions partagées par l'équipe : format des logs, métriques, ports, réseau et variables d'environnement. Il décrit ce que l'application SupportDesk produit réellement.
+Ce document fixe les décisions techniques du projet : format des logs, métriques, ports, réseau et variables d'environnement. Il décrit ce que l'application SupportDesk produit réellement.
 
-## 1. Répartition du travail
+## 1. Réalisation
 
-| Personne | Partie | Ce qu'elle fait |
-|---|---|---|
-| **Famy Im-dade** | Instrumentation | logs JSON, endpoint `/metrics`, Prometheus et Grafana, tests fonctionnels, documentation de l'application et des tests |
-| **Simon Slack** | Détection (Wazuh) | déploiement de Wazuh, décodeur et règles de détection, connexion de Wazuh aux logs de l'application, test des règles, documentation de l'outil de détection |
+Projet réalisé seul par **Famy Im-dade**, couvrant l'ensemble du périmètre :
+
+| Partie | Contenu |
+|---|---|
+| Instrumentation | logs JSON, endpoint `/metrics`, Prometheus et Grafana, tests fonctionnels, documentation de l'application et des tests |
+| Détection (Wazuh) | déploiement de Wazuh, décodeur et règles de détection, connexion de Wazuh aux logs de l'application, test des règles, documentation de l'outil de détection |
 
 ## 2. Ports, réseau et accès aux logs
 
@@ -16,10 +18,10 @@ Ce document fixe les décisions partagées par l'équipe : format des logs, mét
 | SupportDesk | 3000 |
 | Prometheus | 9090 |
 | Grafana | 3001 |
-| Wazuh | à compléter par Simon |
+| Wazuh | 443 (dashboard web), 55200 (API) |
 
 - L'application tourne sur la machine hôte. Depuis un conteneur Docker, on la joint avec `host.docker.internal:3000` (et non `localhost`).
-- Les logs sont écrits dans `logs/app.log`. Wazuh doit pouvoir lire ce fichier : le moyen est à décider ensemble (volume Docker partagé ou agent Wazuh sur la machine).
+- Les logs sont écrits dans `logs/app.log`. Wazuh les lit via un volume Docker monté en lecture seule dans le conteneur manager (`../../logs:/var/log/supportdesk:ro`), déclaré comme `localfile` JSON dans `ossec.conf`.
 
 ## 3. Variables d'environnement de l'application
 
@@ -106,9 +108,8 @@ Les compteurs repartent à 0 quand l'application redémarre. Pour voir une attaq
 
 ## 6. Validation
 
-Le contrat est validé quand les deux personnes ont donné leur accord.
+Le projet est désormais réalisé en solo ; ce document sert de référence technique.
 
 | Nom | Date | Accord |
 |---|---|---|
 | Famy Im-dade | | validé |
-| Simon Slack | |  |
