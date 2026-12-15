@@ -135,6 +135,8 @@ qu'une alerte apparaît dans le dashboard, avec la bonne sévérité et la bonne
 
 ## 7. Exploiter le dashboard
 
+> Guide pas-à-pas pour configurer et **versionner** les filtres : [`docs/dashboard.md`](dashboard.md).
+
 - Accès : https://localhost (`admin` / `SecretPassword`).
 - Recherche des alertes du projet : filtre `rule.id:1001*`, période *Last 15 minutes*.
 - Pour ne garder que les alertes **actionnables** et écarter le bruit informationnel
