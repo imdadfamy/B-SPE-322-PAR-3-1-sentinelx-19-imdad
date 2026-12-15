@@ -31,6 +31,25 @@ docker compose up -d
 
 Sous Windows avec Node 24, si `better-sqlite3` pose problème, voir `docs/application.md`.
 
+## Stack complète (tout-en-un)
+
+Pour lancer **tous les composants** (application + Prometheus + Grafana + Wazuh) en une
+seule commande, via le compose final qui agrège les trois stacks :
+
+```powershell
+docker compose -f docker-compose.final.yml up -d
+docker compose -f docker-compose.final.yml down   # pour tout arrêter
+```
+
+| Service | Adresse |
+|---|---|
+| SupportDesk | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3001 (`admin` / `admin`) |
+| Wazuh (dashboard) | https://localhost (`admin` / `SecretPassword`) |
+
+⚠️ Wazuh demande ~4-6 Go de RAM et peut mettre 5 à 15 min à démarrer complètement.
+
 ## Documentation
 
 | Document | Contenu |

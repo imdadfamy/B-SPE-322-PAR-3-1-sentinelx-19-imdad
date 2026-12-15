@@ -1,0 +1,33 @@
+# =============================================================================
+#  SentinelX — docker-compose FINAL (stack complète)
+#  Intègre tous les composants en un seul point d'entrée reproductible :
+#    - SupportDesk (application instrumentée)        -> http://localhost:3000
+#    - Prometheus                                    -> http://localhost:9090
+#    - Grafana                                       -> http://localhost:3001
+#    - Wazuh (manager + indexer + dashboard)         -> https://localhost
+#
+#  Lancement :
+#    docker compose -f docker-compose.final.yml up -d
+#  Arrêt :
+#    docker compose -f docker-compose.final.yml down
+#
+#  ⚠️  Ressources : Wazuh (indexer OpenSearch) demande ~4-6 Go de RAM libre.
+#      Le premier démarrage de Wazuh peut prendre 5 à 15 minutes.
+#
+#  Fonctionnement de l'intégration (pourquoi un simple `include` suffit) :
+#    - Prometheus scrape l'application via `host.docker.internal:3000`
+#      (l'app publie le port 3000 sur l'hôte) — voir monitoring/prometheus.yml.
+#    - Wazuh lit les logs applicatifs via le volume partagé `./logs`
+#      monté en lecture seule dans le manager — voir le compose Wazuh.
+#  Les trois stacks communiquent donc par l'hôte (ports publiés) et par le
+#  fichier de logs partagé ; aucun réseau Docker commun n'est nécessaire.
+#
+#  `include` résout les chemins relatifs de chaque fichier par rapport à sa
+#  propre position : la config Wazuh (certs, volumes) reste valable sans copie.
+#  (Nécessite Docker Compose v2.20+.)
+# =============================================================================
+
+include:
+  - docker-compose.yml                            # Application SupportDesk
+  - monitoring/docker-compose.yml                 # Prometheus + Grafana
+  - wazuh-docker/single-node/docker-compose.yml   # Wazuh : manager + indexer + dashboard
