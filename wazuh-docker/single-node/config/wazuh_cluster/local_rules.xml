@@ -1,0 +1,92 @@
+<group name="supportdesk,web,">
+
+  <!--
+    NOTE technique : on rattache les règles atomiques à la règle de base JSON
+    native 86600 (<if_sid>86600</if_sid>) au lieu de <decoded_as>json</decoded_as>.
+    Dans cette image Wazuh, 86600 (Suricata) occupe la racine du décodeur JSON
+    et les règles custom en decoded_as json ne sont jamais atteintes.
+    86600 matche tout event JSON ayant les champs timestamp + event_type,
+    ce qui est le cas de tous les logs SupportDesk.
+  -->
+
+  <!-- ===== 1. Authentification : échec simple ===== -->
+  <rule id="100101" level="5">
+    <if_sid>86600</if_sid>
+    <field name="event_type">auth_failure</field>
+    <description>SupportDesk: échec de connexion</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- ===== 2. Authentification : brute force (corrélation) ===== -->
+  <rule id="100102" level="10" frequency="5" timeframe="60">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_field>source_ip</same_field>
+    <description>SupportDesk: brute force détecté (5 échecs en 60s depuis la même source)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+  </rule>
+
+  <!-- ===== 3. Injection SQL (ticket_search, champ body, POST) ===== -->
+  <rule id="100103" level="10">
+    <if_sid>86600</if_sid>
+    <field name="event_type">ticket_search</field>
+    <field name="body" type="pcre2">UNION|OR '?1'?='?1|--|;|OR 1=1</field>
+    <description>SupportDesk: injection SQL détectée dans une recherche de ticket</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- ===== 4. Path traversal (kb_view, champ query, GET) ===== -->
+  <rule id="100104" level="10">
+    <if_sid>86600</if_sid>
+    <field name="event_type">kb_view</field>
+    <field name="query" type="pcre2">\.\./|%2e|%2f|%252</field>
+    <description>SupportDesk: path traversal détecté sur $(endpoint)</description>
+    <mitre>
+      <id>T1083</id>
+    </mitre>
+  </rule>
+
+  <!-- ===== 5. SSRF (admin_fetch, champ body, POST) ===== -->
+  <rule id="100105" level="12">
+    <if_sid>86600</if_sid>
+    <field name="event_type">admin_fetch</field>
+    <field name="body" type="pcre2">127\.0\.0\.1|localhost|169\.254\.169\.254|host\.docker\.internal</field>
+    <description>SupportDesk: SSRF détecté (requête vers une adresse interne)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- ===== 6. Export de ticket (règle de base) ===== -->
+  <rule id="100106" level="5">
+    <if_sid>86600</if_sid>
+    <field name="event_type">ticket_export</field>
+    <description>SupportDesk: export de ticket</description>
+  </rule>
+
+  <!-- ===== 7. Exfiltration massive / IDOR (corrélation) ===== -->
+  <rule id="100107" level="10" frequency="6" timeframe="60">
+    <if_matched_sid>100106</if_matched_sid>
+    <same_field>source_ip</same_field>
+    <description>SupportDesk: exfiltration massive de tickets (IDOR)</description>
+    <mitre>
+      <id>T1213</id>
+    </mitre>
+  </rule>
+
+  <!-- ===== 8. Erreur serveur / SQLi à impact ===== -->
+  <rule id="100109" level="12">
+    <if_sid>86600</if_sid>
+    <field name="event_type">server_error</field>
+    <description>SupportDesk: erreur serveur (impact d'une attaque probable)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+</group>
