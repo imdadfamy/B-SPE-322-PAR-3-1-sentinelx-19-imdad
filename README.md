@@ -57,6 +57,7 @@ docker compose -f docker-compose.final.yml down   # pour tout arrêter
 | [`CONTRACT.md`](CONTRACT.md) | décisions techniques : format des logs, métriques, ports |
 | [`docs/application.md`](docs/application.md) | l'application, ses routes, ses logs et métriques, le monitoring |
 | [`docs/tests.md`](docs/tests.md) | les tests, la couverture, les problèmes rencontrés |
+| [`docs/detection.md`](docs/detection.md) | l'outil de détection Wazuh : déploiement, règles, usage |
 | [`docs/attack-plans.md`](docs/attack-plans.md) | les plans d'attaque (template imposé) |
 | [`docs/runbooks.md`](docs/runbooks.md) | les runbooks d'exécution : commandes, observations, alertes |
 | [`docs/alert-qualification.md`](docs/alert-qualification.md) | qualification des alertes et taux de faux positifs |
