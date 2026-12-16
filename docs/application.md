@@ -190,6 +190,7 @@ docker compose up -d
 | Cible DOWN, `connection refused` | L'application est arrêtée, ou n'écoute pas sur toutes les adresses | Relancer `node app.js`. Écouter sur `0.0.0.0` dans `app.listen` |
 | Grafana : « Une erreur inattendue s'est produite » (`insertBefore`) | Traduction automatique du navigateur | Désactiver la traduction pour `localhost:3001` |
 | `localhost` ne marche pas dans Prometheus | `localhost` désigne le conteneur lui-même | Utiliser `host.docker.internal` |
+| Grafana : « Pas de données » + `parse "" : empty URL` | La source de données Prometheus n'a pas d'URL renseignée | Connexions → Sources de données → Prometheus → URL `http://prometheus:9090` → **Enregistrer et tester** |
 
 ### Test de la rafale
 
@@ -199,6 +200,39 @@ docker compose up -d
 
 - La valeur brute du compteur monte en escalier et ne redescend jamais.
 - `rate(...)` fait un pic pendant la rafale puis retombe : c'est ce qui révèle une attaque en cours.
+
+### Captures Grafana (preuves de fonctionnement)
+
+Captures prises après l'exécution du scénario d'attaques (`attacks/run-attacks.sh`), source de
+données Grafana = Prometheus (`http://prometheus:9090`).
+
+**Tentatives de connexion — `supportdesk_login_attempts_total`**
+
+Les deux compteurs `success` et `failure` montent en escalier. Le bond de `failure` (14 → 20)
+correspond aux 6 échecs du brute force.
+
+![Tentatives de connexion success/failure dans Grafana](images/grafana-login-attempts.webp)
+
+**Pic de brute force — `rate(supportdesk_login_attempts_total{result="failure"}[1m])`**
+
+C'est la métrique de détection : un pic net pendant la rafale, puis retour à zéro. La valeur brute
+ne redescend jamais, mais le `rate()` révèle *l'attaque en cours*.
+
+![Pic du taux d'échecs de login (brute force) dans Grafana](images/grafana-bruteforce-rate.webp)
+
+**Exfiltration — `supportdesk_security_events_total{event_type="ticket_export"}`**
+
+Les exports de tickets passent de 8 à 16 (+8), traces de l'exfiltration / IDOR.
+
+![Compteur d'exports de tickets dans Grafana](images/grafana-ticket-export.webp)
+
+**Vue d'ensemble — `sum by (event_type) (supportdesk_security_events_total)`**
+
+Tous les types d'événements regroupés : `http_request` domine (~1000), puis `auth_success`,
+`ticket_search`, et les événements d'attaque (`auth_failure`, `ticket_export`, `admin_fetch`,
+`kb_view`, `server_error`).
+
+![Événements de sécurité regroupés par type dans Grafana](images/grafana-events-by-type.webp)
 
 ## 7. Choix techniques
 
