@@ -76,8 +76,32 @@ wazuh-docker/single-node/config/wazuh_dashboard/sentinelx-saved-objects.ndjson
 **Ré-import (reproductibilité)** : *Saved Objects → Import* → sélectionner le `.ndjson`.
 Ainsi n'importe qui peut recharger la vue configurée sur une installation neuve.
 
+Le fichier exporté est versionné dans le dépôt :
+[`wazuh-docker/single-node/config/wazuh_dashboard/sentinelx-saved-objects.ndjson`](../wazuh-docker/single-node/config/wazuh_dashboard/sentinelx-saved-objects.ndjson).
+Il contient la requête sauvegardée avec le filtre `rule.id >= 100101 and rule.id <= 100109`
+(toutes les règles maison du projet).
+
 ## Vérification
 
 La vue doit montrer, filtrée sur `rule.level >= 10`, les alertes des attaques
 (`100102`, `100103`, `100104`, `100105`, `100107`, `100109`) avec leur source et leur type,
 et **aucune** alerte sur le trafic normal (cf. `docs/alert-qualification.md`).
+
+## Captures (preuves de fonctionnement)
+
+Captures prises après l'exécution du scénario d'attaques (`attacks/run-attacks.sh`), filtre
+`rule.id >= 100101 and rule.id <= 100109` sur *Last 24 hours*.
+
+**Vue d'ensemble (onglet Dashboard)** — 45 alertes au total, l'histogramme « Alert level
+evolution » (niveaux 5, 10, 12) et le donut **MITRE ATT&CK** (Brute Force, Exploit
+Public-Facing Application, Data from Information Repositories, File and Directory Discovery,
+Password Guessing).
+
+![Vue d'ensemble du dashboard Threat Hunting Wazuh](images/wazuh-dashboard-overview.webp)
+
+**Détail des alertes (onglet Events)** — tableau des 45 alertes avec les colonnes
+`rule.description`, `rule.level` et `rule.id` : on retrouve toutes les règles maison
+(100101 échec de connexion, 100102 brute force, 100103 SQLi, 100104 path traversal,
+100105 SSRF, 100106 export, 100107 exfiltration IDOR, 100109 erreur serveur).
+
+![Tableau des événements/alertes SupportDesk dans Wazuh](images/wazuh-events-table.webp)
