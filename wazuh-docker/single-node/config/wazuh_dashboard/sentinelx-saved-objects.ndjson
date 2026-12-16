@@ -1,0 +1,2 @@
+{"attributes":{"description":"","filters":[],"query":{"language":"kuery","query":"rule.id >= 100101 and rule.id <= 100109"},"timefilter":{"from":"now-24h","refreshInterval":{"pause":true,"value":0},"to":"now"},"title":"Dasshbord wazuh"},"id":"Dasshbord wazuh","references":[],"type":"query","updated_at":"2026-12-16T11:34:21.915Z","version":"WzE2LDdd"}
+{"exportedCount":1,"missingRefCount":0,"missingReferences":[]}
